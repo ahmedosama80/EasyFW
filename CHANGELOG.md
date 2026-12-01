@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.0.0 (2026-12-01)
 
 ### New
 
@@ -10,6 +10,7 @@
   - Defender real-time protection, tamper protection, antivirus or cloud protection is turned off;
   - a Defender exclusion is added (a common malware move, right before dropping files into the excluded folder).
   Serious and warning changes also pop a tray alert. The tab header shows the current firewall and Defender posture. Turn the watch off in **Options > Watch for firewall and Defender changes**. EasyFW only reads Defender; it never changes it.
+- **Flood tester tool:** `tools\flood_tester.exe`, a small helper that opens a burst of outbound connection attempts (or a port sweep with `--scan`) so you can see EasyFW's flood and port-scan alerts fire. It only opens and closes sockets; it defaults to localhost and refuses public targets unless you confirm you own them.
 
 ## 3.0.0 (2026-11-21)
 
