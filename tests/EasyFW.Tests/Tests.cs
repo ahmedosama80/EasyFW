@@ -34,6 +34,8 @@ internal sealed class FakeBackend : IFirewallBackend
         return new WindowsSnapshot { DefaultInbound = new[] { 0, 0, 0 }, DefaultOutbound = new[] { 1, 1, 1 }, FirewallEnabled = new[] { true, true, false }, AuditSetting = "none" };
     }
     public List<string> ListForeignAllowRules() { Hit("list"); return Foreign.ToList(); }
+    public List<FirewallRuleView> RuleViews = new List<FirewallRuleView>();
+    public List<FirewallRuleView> ReadRuleViews() { Hit("views"); return RuleViews.Select(v => new FirewallRuleView { Key = v.Key, Name = v.Name, Enabled = v.Enabled, Allow = v.Allow, Inbound = v.Inbound, AppPath = v.AppPath, Managed = v.Managed }).ToList(); }
     public void SetRulesEnabled(IEnumerable<string> keys, bool enabled, Action<int, int> progress = null)
     {
         var k = keys.ToList();
@@ -127,6 +129,7 @@ internal static class Tests
         BlocklistTests();
         PortsAndShares();
         BandwidthTests();
+        SecurityWatchTests();
         Console.WriteLine($"{_pass} passed, {_fail} failed");
         return _fail == 0 ? 0 : 1;
     }
@@ -1272,6 +1275,76 @@ internal static class Tests
         }
     }
 
+    private static void SecurityWatchTests()
+    {
+        FirewallRuleView Rule(string name, bool enabled, bool allow, bool inbound = false, string app = "", bool managed = false) =>
+            new FirewallRuleView { Key = name + "|" + (inbound ? 1 : 2) + "|" + app, Name = name, Enabled = enabled, Allow = allow, Inbound = inbound, AppPath = app, Managed = managed };
+
+        SecuritySnapshot Snap(Action<SecuritySnapshot> edit = null)
+        {
+            var s = new SecuritySnapshot
+            {
+                FirewallEnabled = new[] { true, true, true },
+                DefaultInbound = new[] { 0, 0, 0 },
+                DefaultOutbound = new[] { 0, 0, 0 },
+                Rules = new List<FirewallRuleView> { Rule("Core DNS", true, true), Rule("EasyFW: browser", true, true, managed: true) },
+                Defender = new DefenderStatus { Available = true, RealTimeProtection = true, TamperProtection = true, AntivirusEnabled = true, CloudProtection = true, Exclusions = new List<string> { "Folder/file: C:\\Keep" } }
+            };
+            edit?.Invoke(s);
+            return s;
+        }
+
+        Check(SecurityWatch.Diff(Snap(), Snap()).Count == 0, "no change, no alert");
+
+        // A foreign allow rule appears.
+        var added = SecurityWatch.Diff(Snap(), Snap(s => s.Rules.Add(Rule("Allow sketchy.exe", true, true, app: @"C:\Temp\sketchy.exe"))));
+        Check(added.Count == 1 && added[0].Area == SecurityArea.Firewall && added[0].Severity == SecuritySeverity.Warning && added[0].What.Contains("sketchy"), "a new foreign allow rule warns");
+
+        // EasyFW's own new rule must NOT alert.
+        Check(SecurityWatch.Diff(Snap(), Snap(s => s.Rules.Add(Rule("EasyFW: game", true, true, managed: true)))).Count == 0, "EasyFW's own rules are ignored");
+
+        // A disabled allow rule is switched on.
+        var on = SecurityWatch.Diff(Snap(s => s.Rules.Add(Rule("RDP", false, true, true, "svchost"))), Snap(s => s.Rules.Add(Rule("RDP", true, true, true, "svchost"))));
+        Check(on.Count == 1 && on[0].Severity == SecuritySeverity.Warning && on[0].What.Contains("switched on"), "an allow rule switched on warns");
+
+        // Firewall turned off on a profile.
+        var off = SecurityWatch.Diff(Snap(), Snap(s => s.FirewallEnabled = new[] { true, false, true }));
+        Check(off.Count == 1 && off[0].Severity == SecuritySeverity.Serious && off[0].What.Contains("Private"), "firewall off on a profile is serious");
+
+        // Default inbound opened.
+        var pol = SecurityWatch.Diff(Snap(), Snap(s => s.DefaultInbound = new[] { 1, 0, 0 }));
+        Check(pol.Count == 1 && pol[0].Severity == SecuritySeverity.Serious && pol[0].What.Contains("inbound"), "default inbound opened is serious");
+
+        // Defender real-time off, and tamper off.
+        var rt = SecurityWatch.Diff(Snap(), Snap(s => s.Defender.RealTimeProtection = false));
+        Check(rt.Count == 1 && rt[0].Area == SecurityArea.Defender && rt[0].Severity == SecuritySeverity.Serious, "Defender real-time off is serious");
+
+        // Defender exclusion added — the classic malware move.
+        var ex = SecurityWatch.Diff(Snap(), Snap(s => s.Defender.Exclusions.Add("Folder/file: C:\\Users\\Public")));
+        Check(ex.Count == 1 && ex[0].Severity == SecuritySeverity.Warning && ex[0].What.Contains("exclusion") && ex[0].Detail.Contains("Public"), "a new Defender exclusion warns");
+
+        // Defender not readable on one side: no exclusion spam.
+        Check(SecurityWatch.Diff(Snap(), Snap(s => s.Defender = new DefenderStatus { Available = false })).Single().What.Contains("no longer be read"), "losing Defender is reported once, not as many changes");
+        Check(SecurityWatch.Diff(Snap(s => s.Defender = new DefenderStatus { Available = false }), Snap()).Count == 0, "Defender coming back doesn't replay old state");
+
+        // The service: first check sets a baseline (no alerts), the next reports the change.
+        var backend = new FakeBackend();
+        backend.RuleViews = new List<FirewallRuleView> { Rule("Core DNS", true, true) };
+        var realTime = true; // the source returns a fresh status each call, like the real Defender.Read()
+        var svc = NewService(backend);
+        svc.DefenderSource = () => new DefenderStatus { Available = true, RealTimeProtection = realTime, TamperProtection = true, AntivirusEnabled = true, CloudProtection = true };
+        Wait(svc.EnableAsync());
+        Check(Wait2(svc.CheckSecurityAsync()).Count == 0 && svc.SecurityLog.Count == 0, "first check only sets the baseline");
+        backend.RuleViews.Add(Rule("Allow miner", true, true, app: @"C:\miner.exe"));
+        realTime = false;
+        var found = Wait2(svc.CheckSecurityAsync());
+        Check(found.Count == 2 && svc.SecurityLog.Count == 2 && found.Any(c => c.Area == SecurityArea.Defender) && found.Any(c => c.Area == SecurityArea.Firewall), "the next check reports firewall and Defender changes");
+        Check(Wait2(svc.CheckSecurityAsync()).Count == 0, "a steady state doesn't re-alert");
+        svc.Config.NoSecurityWatch = true;
+        realTime = true; // any further change; watch is off so nothing is reported
+        Check(Wait2(svc.CheckSecurityAsync()).Count == 0, "turning the watch off stops it");
+    }
+
     private static void WorldMap()
     {
         var places = new (double Lon, double Lat, bool Land, string Name)[]
@@ -2208,6 +2281,22 @@ internal static class Tests
                 meter.Sample(start.AddSeconds(sec), Who);
             }
         }
+        // Seed the Security Watch: baseline, then a Defender change the diff finds, plus firewall entries the demo backend can't produce.
+        service.DefenderSource = () => new DefenderStatus { Available = true, RealTimeProtection = true, TamperProtection = true, AntivirusEnabled = true, CloudProtection = true, Exclusions = new List<string> { "Folder/file: C:\\Builds" } };
+        Wait(service.CheckSecurityAsync());
+        service.DefenderSource = () => new DefenderStatus { Available = true, RealTimeProtection = false, TamperProtection = true, AntivirusEnabled = true, CloudProtection = true,
+            Exclusions = new List<string> { "Folder/file: C:\\Builds", "Folder/file: C:\\Users\\Public\\Downloads", "Process: updater.exe" } };
+        Wait(service.CheckSecurityAsync());
+        foreach (var c in new[]
+        {
+            new SecurityChange { Area = SecurityArea.Firewall, Severity = SecuritySeverity.Warning, What = "New allow rule added outside EasyFW: Allow GameHost", Detail = "inbound allow, C:\\Games\\GameHost\\host.exe. EasyFW switches foreign allow rules off within a minute." },
+            new SecurityChange { Area = SecurityArea.Firewall, Severity = SecuritySeverity.Serious, What = "Firewall turned OFF for the Public network", Detail = "Another program or a person switched Windows Firewall off." },
+            new SecurityChange { Area = SecurityArea.Firewall, Severity = SecuritySeverity.Info, What = "Firewall rule removed: Allow old-tool", Detail = "outbound allow rule is gone." },
+        }) { c.TimeUtc = DateTime.UtcNow.AddMinutes(-new Random(c.What.Length).Next(2, 38)); service.SecurityLog.Add(c); }
+        form.ShowSecurityWatch();
+        form.RefreshLive();
+        Snap(form, Path.Combine(dir, "security-watch.png"));
+
         form.ShowBandwidth();
         form.RefreshLive();
         Snap(form, Path.Combine(dir, "bandwidth.png"));

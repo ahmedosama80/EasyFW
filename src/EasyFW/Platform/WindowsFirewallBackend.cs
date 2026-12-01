@@ -100,6 +100,26 @@ namespace EasyFW.Platform
             return keys;
         }
 
+        public List<FirewallRuleView> ReadRuleViews()
+        {
+            var views = new List<FirewallRuleView>();
+            dynamic policy = NewPolicy();
+            foreach (dynamic r in policy.Rules)
+            {
+                views.Add(new FirewallRuleView
+                {
+                    Key = RuleKey(r),
+                    Name = (string)r.Name,
+                    Enabled = (bool)r.Enabled,
+                    Allow = (int)r.Action == ActionAllow,
+                    Inbound = (int)r.Direction == DirIn,
+                    AppPath = (string)r.ApplicationName ?? "",
+                    Managed = RuleTranslator.IsManagedGroup((string)r.Grouping)
+                });
+            }
+            return views;
+        }
+
         public void SetRulesEnabled(IEnumerable<string> keys, bool enabled, Action<int, int> progress = null)
         {
             var wanted = new HashSet<string>(keys);

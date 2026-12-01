@@ -27,6 +27,9 @@ namespace EasyFW.UI
         private readonly PortsTab _ports;
         private readonly TabPage _bandwidthPage = new TabPage("Bandwidth");
         private readonly BandwidthTab _bandwidth;
+        private readonly TabPage _watchPage = new TabPage("Security Watch");
+        private readonly SecurityWatchTab _watch;
+        private readonly ToolStripMenuItem _watchItem = new ToolStripMenuItem("Watch for firewall and Defender changes") { CheckOnClick = true };
         private readonly ToolStripStatusLabel _rateLabel = new ToolStripStatusLabel { Spring = false, Alignment = ToolStripItemAlignment.Right };
         private readonly ConnectionsTab _connections;
         private readonly TopTab _top;
@@ -100,11 +103,14 @@ namespace EasyFW.UI
             _portsPage.Controls.Add(_ports);
             _bandwidth = new BandwidthTab(service) { Dock = DockStyle.Fill };
             _bandwidthPage.Controls.Add(_bandwidth);
+            _watch = new SecurityWatchTab(service) { Dock = DockStyle.Fill };
+            _watchPage.Controls.Add(_watch);
             _tabs.TabPages.Add(_connectionsPage);
             _tabs.TabPages.Add(_topPage);
             _tabs.TabPages.Add(_mapPage);
             _tabs.TabPages.Add(_bandwidthPage);
             _tabs.TabPages.Add(_portsPage);
+            _tabs.TabPages.Add(_watchPage);
             _tabs.TabPages.Add(_requestsPage);
             _tabs.SelectedIndexChanged += (_, __) => RefreshLive();
 
@@ -234,6 +240,14 @@ namespace EasyFW.UI
                 TrySave();
             };
             _optionsMenu.Items.Add(_floodItem);
+            _watchItem.Checked = !_service.Config.NoSecurityWatch;
+            _watchItem.ToolTipText = "Checks Windows Firewall and Windows Defender every 5 minutes for changes made outside EasyFW.";
+            _watchItem.CheckedChanged += (_, __) =>
+            {
+                _service.Config.NoSecurityWatch = !_watchItem.Checked;
+                TrySave();
+            };
+            _optionsMenu.Items.Add(_watchItem);
             _optionsMenu.Items.Add("Reset column layout", null, (_, __) =>
             {
                 UiHelpers.ResetColumns();
@@ -370,6 +384,12 @@ namespace EasyFW.UI
             BringUp();
         }
 
+        public void ShowSecurityWatch()
+        {
+            _tabs.SelectedTab = _watchPage;
+            BringUp();
+        }
+
         public void ShowBandwidth()
         {
             _tabs.SelectedTab = _bandwidthPage;
@@ -498,6 +518,11 @@ namespace EasyFW.UI
             {
                 _ports.RefreshData();
                 _statusLabel.Text = _ports.Summary;
+            }
+            else if (_tabs.SelectedTab == _watchPage)
+            {
+                _watch.RefreshData();
+                _statusLabel.Text = _watch.Summary;
             }
             else if (_tabs.SelectedTab == _mapPage)
             {

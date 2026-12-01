@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Security Watch tab:** EasyFW now checks Windows Firewall and Windows Defender every 5 minutes for changes made outside it, and lists each one with its severity. It warns you when:
+  - a firewall rule is added, switched on, changed or removed outside EasyFW (a new allow rule is still switched off automatically within a minute);
+  - Windows Firewall is turned off for a network, or its default policy is weakened;
+  - Defender real-time protection, tamper protection, antivirus or cloud protection is turned off;
+  - a Defender exclusion is added (a common malware move, right before dropping files into the excluded folder).
+  Serious and warning changes also pop a tray alert. The tab header shows the current firewall and Defender posture. Turn the watch off in **Options > Watch for firewall and Defender changes**. EasyFW only reads Defender; it never changes it.
+
 ## 3.0.0 (2026-11-21)
 
 ### New

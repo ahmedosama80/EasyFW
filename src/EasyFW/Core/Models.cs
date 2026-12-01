@@ -338,6 +338,8 @@ namespace EasyFW.Core
         /// <summary>Salted hash of the password that guards changes. Null means none.</summary>
         [DataMember] public string PasswordHash { get; set; }
         [DataMember] public bool NoFloodAlerts { get; set; }
+        /// <summary>Off by default is false: EasyFW watches for firewall and Defender changes made outside it.</summary>
+        [DataMember] public bool NoSecurityWatch { get; set; }
         /// <summary>Ids of the blocklists in use. Empty means none.</summary>
         [DataMember] public List<string> Blocklists { get; set; } = new List<string>();
         /// <summary>Addresses or CIDRs never blocked by a blocklist.</summary>
@@ -431,6 +433,8 @@ namespace EasyFW.Core
         WindowsSnapshot CaptureState();
         /// <summary>Enabled allow rules EasyFW does not own. Left active, they would bypass the opt-in posture.</summary>
         List<string> ListForeignAllowRules();
+        /// <summary>Every firewall rule, enough to notice one change. EasyFW-owned ones are marked Managed.</summary>
+        List<FirewallRuleView> ReadRuleViews();
         /// <summary>Slow on a PC with many rules, since Windows commits each change. Progress reports (done, total).</summary>
         void SetRulesEnabled(IEnumerable<string> keys, bool enabled, Action<int, int> progress = null);
         /// <summary>Removes EasyFW-owned rules; a null tag removes all of them.</summary>

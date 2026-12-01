@@ -199,6 +199,8 @@ namespace EasyFW.UI
             });
         }
         private DateTime _nextBlocklistUtc = DateTime.UtcNow.AddMinutes(3);
+        private DateTime _nextSecurityUtc = DateTime.UtcNow.AddSeconds(20);
+        private bool _checkingSecurity;
         private bool _updatingBlocklists;
         /// <summary>App and address pairs already reported, so one bad contact gives one notice an hour.</summary>
         private readonly Dictionary<string, DateTime> _threatSeen = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
@@ -316,6 +318,25 @@ namespace EasyFW.UI
             finally { _updating = false; }
         }
 
+        private async Task CheckSecurityAsync()
+        {
+            if (_checkingSecurity) return;
+            _checkingSecurity = true;
+            try
+            {
+                var changes = await _service.CheckSecurityAsync();
+                var notable = changes.Where(c => c.Severity != SecuritySeverity.Info).ToList();
+                if (notable.Count == 0) return;
+                var worst = notable.Any(c => c.Severity == SecuritySeverity.Serious) ? ToolTipIcon.Error : ToolTipIcon.Warning;
+                if (notable.Count == 1)
+                    ShowBalloon(notable[0].AreaText + " changed", notable[0].What + (string.IsNullOrEmpty(notable[0].Detail) ? "" : " " + notable[0].Detail), worst, false);
+                else
+                    ShowBalloon("Security changes outside EasyFW", $"{notable.Count} changes: " + string.Join("; ", notable.Take(3).Select(c => c.What)) + (notable.Count > 3 ? "..." : ""), worst, false);
+            }
+            catch (Exception ex) { Log.Write("Security watch failed: " + ex.Message); }
+            finally { _checkingSecurity = false; }
+        }
+
         private void OnNetworkChanged(object sender, EventArgs e) => _nextPublicIpUtc = DateTime.UtcNow.AddSeconds(5);
 
         private async Task TickAsync()
@@ -380,6 +401,12 @@ namespace EasyFW.UI
                         ? $"The rule for {ended[0].DisplayName} has ended. It's blocked again and will ask next time."
                         : $"{ended.Count} temporary rules have ended. Those apps are blocked again and will ask next time.", ToolTipIcon.Info, true);
                 if (_service.Traffic.SampleIfDue(DateTime.UtcNow, _service.Connections)) _form.RefreshGraph();
+
+                if (!_service.Config.NoSecurityWatch && !_checkingSecurity && DateTime.UtcNow >= _nextSecurityUtc)
+                {
+                    _nextSecurityUtc = DateTime.UtcNow.AddMinutes(5);
+                    _ = CheckSecurityAsync();
+                }
 
                 if (DateTime.UtcNow >= _nextReconcileUtc)
                 {

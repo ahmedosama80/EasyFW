@@ -724,6 +724,53 @@ namespace EasyFW.Core
             return string.Join("\n", problems);
         }
 
+        /// <summary>Reads Defender's state. Swappable for tests.</summary>
+        public Func<DefenderStatus> DefenderSource { get; set; } = EasyFW.Platform.Defender.Read;
+
+        /// <summary>The last posture EasyFW compares against. Null until the first capture.</summary>
+        private SecuritySnapshot _securityBaseline;
+
+        /// <summary>Changes found outside EasyFW, newest last; capped.</summary>
+        public List<SecurityChange> SecurityLog { get; } = new List<SecurityChange>();
+
+        public SecuritySnapshot SecurityPosture => _securityBaseline;
+
+        /// <summary>Reads the current firewall and Defender posture. Runs on the backend thread (COM and WMI).</summary>
+        private SecuritySnapshot CaptureSecurity()
+        {
+            var state = _backend.CaptureState();
+            return new SecuritySnapshot
+            {
+                FirewallEnabled = state.FirewallEnabled ?? new bool[3],
+                DefaultInbound = state.DefaultInbound ?? new int[3],
+                DefaultOutbound = state.DefaultOutbound ?? new int[3],
+                Rules = _backend.ReadRuleViews(),
+                Defender = DefenderSource()
+            };
+        }
+
+        /// <summary>
+        /// Takes a posture snapshot and reports what changed since the last one. The first call only sets the baseline, so the
+        /// posture that was already in place doesn't alert. Call every few minutes.
+        /// </summary>
+        public async Task<List<SecurityChange>> CheckSecurityAsync()
+        {
+            if (Config.NoSecurityWatch || Mode == RunMode.MonitorOnly) return new List<SecurityChange>();
+            SecuritySnapshot snapshot = null;
+            await OnBackend(() => snapshot = CaptureSecurity());
+            var first = _securityBaseline == null;
+            var changes = first ? new List<SecurityChange>() : SecurityWatch.Diff(_securityBaseline, snapshot);
+            _securityBaseline = snapshot;
+            foreach (var c in changes)
+            {
+                Log.Write($"Security watch: [{c.SeverityText}] {c.AreaText}: {c.What}" + (string.IsNullOrEmpty(c.Detail) ? "" : " - " + c.Detail));
+                SecurityLog.Add(c);
+            }
+            while (SecurityLog.Count > 1000) SecurityLog.RemoveAt(0);
+            if (changes.Count > 0) RaiseChanged();
+            return changes;
+        }
+
         /// <summary>Country of an address, swappable for tests.</summary>
         public Func<string, string> CountryOf { get; set; } = IpInfo.CountryCode;
 

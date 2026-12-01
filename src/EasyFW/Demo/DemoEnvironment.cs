@@ -13,6 +13,13 @@ namespace EasyFW.Demo
             DefaultInbound = new int[3], DefaultOutbound = new[] { 1, 1, 1 }, FirewallEnabled = new[] { true, true, true }, AuditSetting = "none"
         };
         public List<string> ListForeignAllowRules() => new List<string>();
+        public List<FirewallRuleView> ReadRuleViews() => new List<FirewallRuleView>
+        {
+            new FirewallRuleView { Key = "Core Networking - DNS|2||Dnscache", Name = "Core Networking - DNS (UDP-Out)", Enabled = true, Allow = true, Inbound = false },
+            new FirewallRuleView { Key = "File and Printer Sharing (SMB-In)|1|System", Name = "File and Printer Sharing (SMB-In)", Enabled = false, Allow = true, Inbound = true, AppPath = "System" },
+            new FirewallRuleView { Key = "Remote Desktop - User Mode (TCP-In)|1|svchost", Name = "Remote Desktop - User Mode (TCP-In)", Enabled = true, Allow = true, Inbound = true, AppPath = @"C:\Windows\System32\svchost.exe" },
+            new FirewallRuleView { Key = "EasyFW: browser|2|...", Name = "EasyFW: browser.exe [abc] Out", Enabled = true, Allow = true, Inbound = false, Managed = true },
+        };
         public void SetRulesEnabled(IEnumerable<string> keys, bool enabled, Action<int, int> progress = null) { }
         public void RemoveManagedRules(string tag) { }
         public bool HasManagedRules() => false;
