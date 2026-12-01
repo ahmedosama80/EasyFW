@@ -11,9 +11,10 @@ namespace EasyFW.UI
     public sealed class SecurityWatchTab : UserControl
     {
         private readonly FirewallService _service;
-        private readonly Label _posture = new Label { Dock = DockStyle.Top, AutoSize = false, Height = 92, Padding = new Padding(12, 8, 12, 8), Font = Theme.Base };
-        private readonly Label _title = new Label { AutoSize = true, Font = Theme.Heading, Margin = new Padding(12, 8, 12, 2) };
-        private readonly Label _hint = new Label { AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(12, 0, 12, 4), MaximumSize = new Size(1000, 0) };
+        private readonly Label _fw = new Label { AutoSize = true, Font = Theme.Base, Margin = new Padding(0, 0, 0, 2) };
+        private readonly Label _def = new Label { AutoSize = true, Font = Theme.Base, Margin = new Padding(0, 0, 0, 2) };
+        private readonly Label _title = new Label { AutoSize = true, Font = Theme.Heading, Margin = new Padding(0, 6, 0, 2) };
+        private readonly Label _hint = new Label { AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(0, 0, 0, 2), MaximumSize = new Size(960, 0) };
         private readonly ListView _list = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false };
         private int _shownCount = -1;
 
@@ -32,12 +33,13 @@ namespace EasyFW.UI
             _title.Text = "Changes outside EasyFW";
             _hint.Text = "EasyFW checks Windows Firewall and Windows Defender every 5 minutes and lists anything that changed without it. " +
                          "Foreign allow rules are also switched off automatically within a minute.";
+            // An auto-sizing header that stacks top-down, so the lines never overlap at any DPI.
+            var header = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(12, 8, 12, 6) };
+            foreach (var c in new Control[] { _fw, _def, _title, _hint }) header.Controls.Add(c);
             var host = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6, 0, 6, 6) };
             host.Controls.Add(_list);
             Controls.Add(host);
-            Controls.Add(_hint);
-            Controls.Add(_title);
-            Controls.Add(_posture);
+            Controls.Add(header);
         }
 
         public void RefreshData()
@@ -59,8 +61,10 @@ namespace EasyFW.UI
                 string OnOff(bool b) => b ? "on" : "OFF";
                 return $"Windows Defender: real-time {OnOff(d.RealTimeProtection)}, tamper {OnOff(d.TamperProtection)}, antivirus {OnOff(d.AntivirusEnabled)}, cloud {OnOff(d.CloudProtection)};  {d.Exclusions.Count} exclusion(s).";
             }
-            _posture.Text = (_service.Config.NoSecurityWatch ? "Security watch is OFF (turn it on in Options).\n\n" : "") + Fw() + "\n" + Def();
-            _posture.ForeColor = _service.Config.NoSecurityWatch ? Theme.Muted : SystemColors.WindowText;
+            var watchOff = _service.Config.NoSecurityWatch;
+            _fw.Text = (watchOff ? "Security watch is OFF (turn it on in Options).   " : "") + Fw();
+            _def.Text = Def();
+            _fw.ForeColor = _def.ForeColor = watchOff ? Theme.Muted : SystemColors.WindowText;
 
             var log = _service.SecurityLog;
             if (log.Count != _shownCount)
