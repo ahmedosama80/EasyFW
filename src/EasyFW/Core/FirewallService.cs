@@ -206,6 +206,10 @@ namespace EasyFW.Core
         public BandwidthMeter Bandwidth { get; } = new BandwidthMeter();
         /// <summary>Every endpoint from the last poll, listening ports included. Read on the UI thread.</summary>
         public List<ActiveEndpoint> LastEndpoints { get; set; } = new List<ActiveEndpoint>();
+        /// <summary>Destinations this PC connects out to, and the days each was used (last 14 days). Kept across restarts.</summary>
+        public DestinationHistory Destinations { get; } = new DestinationHistory();
+        /// <summary>Where the destinations history is kept. Null in tests/demo.</summary>
+        public string DestinationsPath { get; set; }
         public TrafficHistory Traffic { get; } = new TrafficHistory();
         public bool IsEnabled => Config.ProtectionEnabled;
         public int PendingCount => Config.Pending.Count;

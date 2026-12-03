@@ -200,6 +200,7 @@ namespace EasyFW.UI
         }
         private DateTime _nextBlocklistUtc = DateTime.UtcNow.AddMinutes(3);
         private DateTime _nextSecurityUtc = DateTime.UtcNow.AddSeconds(20);
+        private DateTime _nextDestSaveUtc = DateTime.UtcNow.AddMinutes(5);
         private bool _checkingSecurity;
         private bool _updatingBlocklists;
         /// <summary>App and address pairs already reported, so one bad contact gives one notice an hour.</summary>
@@ -385,6 +386,7 @@ namespace EasyFW.UI
                         _service.LastEndpoints = active.ToList();
                         await CloseDisallowedAsync(active);
                         _service.Connections.ApplyActive(active, DateTime.UtcNow);
+                        _service.Destinations.Record(active, DateTime.Now);
                     }
                     finally { _polling = false; }
                 }
@@ -401,6 +403,13 @@ namespace EasyFW.UI
                         ? $"The rule for {ended[0].DisplayName} has ended. It's blocked again and will ask next time."
                         : $"{ended.Count} temporary rules have ended. Those apps are blocked again and will ask next time.", ToolTipIcon.Info, true);
                 if (_service.Traffic.SampleIfDue(DateTime.UtcNow, _service.Connections)) _form.RefreshGraph();
+
+                if (_service.DestinationsPath != null && DateTime.UtcNow >= _nextDestSaveUtc)
+                {
+                    _nextDestSaveUtc = DateTime.UtcNow.AddMinutes(5);
+                    _service.Destinations.Prune(DateTime.Now);
+                    if (_service.Destinations.Dirty) _service.Destinations.Save(_service.DestinationsPath);
+                }
 
                 if (!_service.Config.NoSecurityWatch && !_checkingSecurity && DateTime.UtcNow >= _nextSecurityUtc)
                 {
@@ -570,6 +579,8 @@ namespace EasyFW.UI
                 _service.Changed -= OnServiceChanged;
                 try { if (_service.Mode == RunMode.Live) _service.SaveConfig(); }
                 catch (Exception ex) { Log.Write("Final save failed: " + ex.Message); }
+                try { if (_service.DestinationsPath != null) _service.Destinations.Save(_service.DestinationsPath); }
+                catch (Exception ex) { Log.Write("Final destinations save failed: " + ex.Message); }
                 _tray.Visible = false;
                 _tray.Dispose();
                 _form.AllowClose = true;

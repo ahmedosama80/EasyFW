@@ -21,6 +21,10 @@ namespace EasyFW.UI
         private readonly TabPage _connectionsPage = new TabPage("Connections");
         private readonly TabPage _requestsPage = new TabPage("Rules && Requests");
         private readonly TabPage _topPage = new TabPage("Top Connections");
+        private readonly TabPage _establishedPage = new TabPage("Established");
+        private readonly EstablishedTab _established;
+        private readonly TabPage _destPage = new TabPage("Top Destinations");
+        private readonly DestinationsTab _destinations;
         private readonly TabPage _mapPage = new TabPage("World Map");
         private readonly WorldMapTab _map;
         private readonly TabPage _portsPage = new TabPage("Ports && Shares");
@@ -94,6 +98,10 @@ namespace EasyFW.UI
             _connections = new ConnectionsTab(service, DecideAsync) { Dock = DockStyle.Fill };
             _rules = new RulesTab(service, DecideAsync) { Dock = DockStyle.Fill };
             _top = new TopTab(service, DecideAsync) { Dock = DockStyle.Fill };
+            _established = new EstablishedTab(service) { Dock = DockStyle.Fill };
+            _establishedPage.Controls.Add(_established);
+            _destinations = new DestinationsTab(service) { Dock = DockStyle.Fill };
+            _destPage.Controls.Add(_destinations);
             _connectionsPage.Controls.Add(_connections);
             _requestsPage.Controls.Add(_rules);
             _topPage.Controls.Add(_top);
@@ -107,6 +115,8 @@ namespace EasyFW.UI
             _watchPage.Controls.Add(_watch);
             _tabs.TabPages.Add(_connectionsPage);
             _tabs.TabPages.Add(_topPage);
+            _tabs.TabPages.Add(_establishedPage);
+            _tabs.TabPages.Add(_destPage);
             _tabs.TabPages.Add(_mapPage);
             _tabs.TabPages.Add(_bandwidthPage);
             _tabs.TabPages.Add(_portsPage);
@@ -390,6 +400,18 @@ namespace EasyFW.UI
             BringUp();
         }
 
+        public void ShowEstablished()
+        {
+            _tabs.SelectedTab = _establishedPage;
+            BringUp();
+        }
+
+        public void ShowTopDestinations()
+        {
+            _tabs.SelectedTab = _destPage;
+            BringUp();
+        }
+
         public void ShowBandwidth()
         {
             _tabs.SelectedTab = _bandwidthPage;
@@ -508,6 +530,16 @@ namespace EasyFW.UI
             {
                 _top.RefreshData();
                 _statusLabel.Text = _top.Summary;
+            }
+            else if (_tabs.SelectedTab == _establishedPage)
+            {
+                _established.RefreshData();
+                _statusLabel.Text = _established.Summary;
+            }
+            else if (_tabs.SelectedTab == _destPage)
+            {
+                _destinations.RefreshData();
+                _statusLabel.Text = _destinations.Summary;
             }
             else if (_tabs.SelectedTab == _bandwidthPage)
             {

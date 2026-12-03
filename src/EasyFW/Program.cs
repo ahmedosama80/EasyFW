@@ -58,6 +58,8 @@ namespace EasyFW
                 // Kept copies of the blocklists are in force from the first rule rebuild, before any download.
                 env.Service.BlocklistFolder = Blocklists.DefaultFolder;
                 env.Service.LoadBlocklists();
+                env.Service.DestinationsPath = System.IO.Path.Combine(ConfigStore.DefaultFolder, "destinations.json");
+                env.Service.Destinations.Load(env.Service.DestinationsPath);
             }
             if (!demo) showSignal = CreateShowSignal();
 

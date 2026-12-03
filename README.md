@@ -42,6 +42,8 @@ EasyFW doesn't add its own filtering engine or kernel driver. It sets up **Windo
 - **World Map:** a live map of where traffic goes and comes from, with outgoing, incoming and blocked arcs, and a timeline to look back 30 minutes.
 - **Bandwidth:** live data rates for the PC, the internet and the LAN, down and up, for every app, with a graph of the last minutes.
 - **Ports & Shares:** every port this PC listens on, whether the network can reach it, who connected to it, and every shared folder with who is using it.
+- **Established:** every connection open right now, with the app, process id, source and destination IP/host/port, status and country.
+- **Top Destinations:** the destinations your apps connect out to most, highlighting the ones used every day over the last 10 days, with which apps use them.
 - **Security Watch:** checks Windows Firewall and Windows Defender every 5 minutes and alerts on changes made outside EasyFW - a rule added, the firewall turned off, Defender protection disabled, or a Defender exclusion added.
 - **App log:** right-click any app to see everything it did in the last hour.
 - **Alerts:** a notice when traffic suddenly floods, when someone scans this PC's ports, or when an app tries an address on a blocklist.

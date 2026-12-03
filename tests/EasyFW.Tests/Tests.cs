@@ -130,6 +130,7 @@ internal static class Tests
         PortsAndShares();
         BandwidthTests();
         SecurityWatchTests();
+        DestinationHistoryTests();
         Console.WriteLine($"{_pass} passed, {_fail} failed");
         return _fail == 0 ? 0 : 1;
     }
@@ -1345,6 +1346,56 @@ internal static class Tests
         Check(Wait2(svc.CheckSecurityAsync()).Count == 0, "turning the watch off stops it");
     }
 
+    private static void DestinationHistoryTests()
+    {
+        ActiveEndpoint Est(string ip, int port, string app, string proto = "TCP", TrafficDirection dir = TrafficDirection.Outbound, string state = "Established") =>
+            new ActiveEndpoint { Protocol = proto, RemoteIp = ip, RemotePort = port, LocalIp = "192.168.1.5", LocalPort = 50000, AppPath = app, State = state, Direction = dir };
+
+        var h = new DestinationHistory();
+        var day0 = new DateTime(2026, 12, 3, 9, 0, 0);
+        // Ten days, a daily destination plus a one-off on day 5.
+        for (var d = 9; d >= 0; d--)
+        {
+            var day = day0.AddDays(-d);
+            h.Record(new[] { Est("8.8.8.8", 443, @"C:\b\browser.exe"), Est("8.8.8.8", 443, @"C:\b\browser.exe") }, day); // twice that tick
+            h.Record(new[] { Est("8.8.8.8", 443, @"C:\u\upd.exe") }, day.AddHours(2)); // another app, same day
+            if (d == 5) h.Record(new[] { Est("203.0.113.9", 25, @"C:\x\x.exe") }, day);
+        }
+        // Loopback, inbound, UDP-with-no-state and bad ports must be ignored.
+        h.Record(new[] { Est("127.0.0.1", 443, @"C:\b\browser.exe"), Est("9.9.9.9", 53, @"C:\b\browser.exe", dir: TrafficDirection.Inbound), Est("1.2.3.4", 0, @"C:\b\browser.exe") }, day0);
+
+        var daily = h.Top(20, 10, 10, day0).ToList();
+        Check(daily.Count == 1 && daily[0].Ip == "8.8.8.8" && daily[0].Port == 443, "only the every-day destination qualifies for 10/10");
+        var rec = daily[0];
+        Check(rec.DaysInLast(10, day0) == 10 && rec.Hits == 30, "ten days, three sightings each day");
+        Check(rec.Apps.Count == 2 && rec.Apps.Contains(@"C:\b\browser.exe") && rec.Apps.Contains(@"C:\u\upd.exe"), "every app that used it is kept");
+        Check(h.Top(20, 10, 1, day0).Count == 2, "with a looser threshold the one-off shows too");
+        Check(h.Top(20, 10, 6, day0).Single().Ip == "8.8.8.8", "the one-off (1 day) is filtered out at 6 of 10");
+        Check(h.Count == 2, "loopback, inbound and port-0 were not recorded");
+
+        // Ranking: a busier every-day destination comes first.
+        for (var d = 9; d >= 0; d--) for (var k = 0; k < 10; k++) h.Record(new[] { Est("1.1.1.1", 443, @"C:\b\browser.exe") }, day0.AddDays(-d));
+        Check(h.Top(20, 10, 10, day0).First().Ip == "1.1.1.1", "the busiest every-day destination ranks first");
+
+        // Prune drops day-marks and records outside the window.
+        var old = new DestinationHistory();
+        old.Record(new[] { Est("5.5.5.5", 443, @"C:\a.exe") }, day0.AddDays(-20));
+        old.Record(new[] { Est("6.6.6.6", 443, @"C:\a.exe") }, day0.AddDays(-2));
+        old.Prune(day0);
+        Check(old.Count == 1 && old.Top(20, 10, 1, day0).Single().Ip == "6.6.6.6", "pruning removes destinations older than the window");
+
+        // Round-trips through disk.
+        var path = Path.Combine(Path.GetTempPath(), "EasyFW-dest-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".json");
+        try
+        {
+            h.Save(path);
+            var loaded = new DestinationHistory();
+            loaded.Load(path);
+            Check(loaded.Count == h.Count && loaded.Top(20, 10, 10, day0).First().Ip == "1.1.1.1" && loaded.Top(20, 10, 10, day0).Any(r => r.Ip == "8.8.8.8"), "history survives a save and load");
+        }
+        finally { try { File.Delete(path); } catch (IOException) { } }
+    }
+
     private static void WorldMap()
     {
         var places = new (double Lon, double Lat, bool Land, string Name)[]
@@ -2296,6 +2347,35 @@ internal static class Tests
         form.ShowSecurityWatch();
         form.RefreshLive();
         Snap(form, Path.Combine(dir, "security-watch.png"));
+
+        // Established + Top Destinations tabs: a few outbound established connections and 10 days of history.
+        service.LastEndpoints.AddRange(new[]
+        {
+            new ActiveEndpoint { Protocol = "TCP", State = "Established", LocalIp = "192.168.1.5", LocalPort = 51011, RemoteIp = "142.250.74.14", RemotePort = 443, Pid = 4000, ProcessName = "browser.exe", AppPath = @"C:\Program Files\Browser\browser.exe", Direction = TrafficDirection.Outbound },
+            new ActiveEndpoint { Protocol = "TCP", State = "Established", LocalIp = "192.168.1.5", LocalPort = 51012, RemoteIp = "13.107.4.50", RemotePort = 443, Pid = 1100, ProcessName = "svchost.exe", AppPath = @"C:\Windows\System32\svchost.exe", Direction = TrafficDirection.Outbound },
+            new ActiveEndpoint { Protocol = "TCP", State = "Established", LocalIp = "192.168.1.5", LocalPort = 51013, RemoteIp = "140.82.112.3", RemotePort = 443, Pid = 4100, ProcessName = "updater.exe", AppPath = @"C:\Program Files\Vendor\updater.exe", Direction = TrafficDirection.Outbound },
+            new ActiveEndpoint { Protocol = "TCP", State = "Established", LocalIp = "192.168.1.5", LocalPort = 51014, RemoteIp = "192.168.1.10", RemotePort = 445, Pid = 4, ProcessName = "System", AppPath = AppPaths.SystemApp, Direction = TrafficDirection.Outbound },
+        });
+        var destDay = DateTime.Now;
+        void Seen(string ip, int port, string app, int days, int perDay)
+        {
+            for (var d = days - 1; d >= 0; d--)
+                for (var k = 0; k < perDay; k++)
+                    service.Destinations.Record(new[] { new ActiveEndpoint { Protocol = "TCP", State = "Established", Direction = TrafficDirection.Outbound, LocalIp = "192.168.1.5", RemoteIp = ip, RemotePort = port, AppPath = app } }, destDay.Date.AddDays(-d).AddHours(9 + k % 6));
+        }
+        Seen("142.250.74.14", 443, @"C:\Program Files\Browser\browser.exe", 10, 42);
+        Seen("13.107.4.50", 443, @"C:\Windows\System32\svchost.exe", 10, 30);
+        Seen("140.82.112.3", 443, @"C:\Program Files\Vendor\updater.exe", 10, 8);
+        Seen("17.253.144.10", 443, @"C:\Program Files\Mail\mail.exe", 10, 15);
+        Seen("52.97.146.2", 443, @"C:\Program Files\Mail\mail.exe", 9, 12);
+        Seen("185.60.216.35", 443, @"C:\Program Files\Browser\browser.exe", 7, 20);
+        Seen("203.0.113.9", 25, @"C:\Tools\Backup\backup.exe", 3, 5);
+        form.ShowEstablished();
+        form.RefreshLive();
+        Snap(form, Path.Combine(dir, "established.png"));
+        form.ShowTopDestinations();
+        form.RefreshLive();
+        Snap(form, Path.Combine(dir, "destinations.png"));
 
         form.ShowBandwidth();
         form.RefreshLive();
