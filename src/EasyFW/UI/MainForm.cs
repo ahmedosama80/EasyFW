@@ -122,6 +122,19 @@ namespace EasyFW.UI
             _tabs.TabPages.Add(_portsPage);
             _tabs.TabPages.Add(_watchPage);
             _tabs.TabPages.Add(_requestsPage);
+
+            // A short tip on each tab, shown when you rest the mouse on it.
+            _tabs.ShowToolTips = true;
+            _connectionsPage.ToolTipText = "Live list of connections, accepted and blocked, with a traffic graph.";
+            _topPage.ToolTipText = "Busiest traffic grouped by app, remote address and port, over the last 10-60 minutes.";
+            _establishedPage.ToolTipText = "Every connection open right now: app, source and destination, status and country.";
+            _destPage.ToolTipText = "The destinations your apps use most, highlighting the ones used every day over the last 10 days.";
+            _mapPage.ToolTipText = "World map of where your traffic goes and comes from, live, with a 30-minute timeline.";
+            _bandwidthPage.ToolTipText = "Live data rates per app, split into internet and LAN, down and up.";
+            _portsPage.ToolTipText = "Ports this PC listens on, whether the network can reach them, and your shared folders.";
+            _watchPage.ToolTipText = "Changes made to Windows Firewall or Defender outside EasyFW, checked every 5 minutes.";
+            _requestsPage.ToolTipText = "Approve or block apps, set rules, and see apps waiting for a decision.";
+
             _tabs.SelectedIndexChanged += (_, __) => RefreshLive();
 
             var header = BuildHeader();
