@@ -15,15 +15,15 @@ namespace EasyFW.UI
         private readonly FirewallService _service;
         private readonly ListView _list = NewList(
             ("App", 150), ("PID", 52), ("Proto", 52),
-            ("Src IP", 118), ("Src Host", 150), ("Src Port", 62),
-            ("Dest IP", 124), ("Dest Host", 180), ("Dest Port", 66),
+            ("Src IP", 118), ("Src Port", 62), ("Src Host", 150),
+            ("Dest IP", 124), ("Dest Port", 66), ("Dest Host", 180),
             ("Status", 92), ("Country", 130), ("Path", 300));
         private readonly ComboBox _scope = Combo("All networks", "Internet only", "LAN only");
         private readonly CheckBox _hideLoopback = new CheckBox { Text = "Hide this-PC (loopback)", AutoSize = true, Checked = true, Margin = new Padding(12, 7, 6, 4) };
         private readonly TextBox _search = new TextBox { Width = 150, Margin = new Padding(4, 5, 10, 4) };
         private readonly Label _title = new Label { AutoSize = true, Font = Theme.Heading, Margin = new Padding(0, 7, 12, 4) };
         private List<ActiveEndpoint> _rows = new List<ActiveEndpoint>();
-        private int _sortColumn = 8;   // Dest Port, a reasonable default
+        private int _sortColumn = 7;   // Dest Port, a reasonable default
         private bool _ascending = true;
 
         public string Summary { get; private set; } = "";
@@ -101,8 +101,8 @@ namespace EasyFW.UI
         {
             string.IsNullOrEmpty(e.AppPath) ? (e.ProcessName ?? "") : AppPaths.DisplayName(e.AppPath),
             e.Pid.ToString(), e.Protocol ?? "",
-            e.LocalIp ?? "", IpInfo.HostName(e.LocalIp), e.LocalPort.ToString(),
-            e.RemoteIp ?? "", IpInfo.HostName(e.RemoteIp), e.RemotePort.ToString(),
+            e.LocalIp ?? "", e.LocalPort.ToString(), IpInfo.HostName(e.LocalIp),
+            e.RemoteIp ?? "", e.RemotePort.ToString(), IpInfo.HostName(e.RemoteIp),
             e.State ?? "", IpInfo.CountryText(e.RemoteIp), e.AppPath ?? ""
         };
 
@@ -112,8 +112,8 @@ namespace EasyFW.UI
             switch (_sortColumn)
             {
                 case 1: key = e => e.Pid; break;
-                case 5: key = e => e.LocalPort; break;
-                case 8: key = e => e.RemotePort; break;
+                case 4: key = e => e.LocalPort; break;
+                case 7: key = e => e.RemotePort; break;
                 case 3: key = e => IpText.SortKey(e.LocalIp); break;
                 case 6: key = e => IpText.SortKey(e.RemoteIp); break;
                 default: var c = _sortColumn; key = e => (c < Cells(e).Length ? Cells(e)[c] : "") ?? ""; break;

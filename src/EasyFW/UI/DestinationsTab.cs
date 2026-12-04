@@ -13,7 +13,7 @@ namespace EasyFW.UI
         private const int Window = 10, Count = 20;
         private readonly FirewallService _service;
         private readonly ListView _list = NewList(
-            ("Dest IP", 130), ("Host", 220), ("Port", 60), ("Proto", 56), ("Country", 140),
+            ("Dest IP", 130), ("Port", 60), ("Host", 220), ("Proto", 56), ("Country", 140),
             ("Apps", 240), ("Days (last 10)", 90), ("Connections", 90), ("Last seen", 90));
         private readonly ComboBox _minDays = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(4, 5, 6, 4) };
         private readonly Label _title = new Label { AutoSize = true, Font = Theme.Heading, Margin = new Padding(0, 7, 12, 4) };
@@ -64,7 +64,7 @@ namespace EasyFW.UI
             var top = _service.Destinations.Top(Count, Window, min, today);
             RulesTab.Rebuild(_list, top, r => r.Key, r => new[]
             {
-                r.Ip, IpInfo.HostName(r.Ip), r.Port.ToString(), r.Proto, IpInfo.CountryText(r.Ip),
+                r.Ip, r.Port.ToString(), IpInfo.HostName(r.Ip), r.Proto, IpInfo.CountryText(r.Ip),
                 string.Join(", ", r.Apps.Select(AppPaths.DisplayName).Distinct()),
                 r.DaysInLast(Window, today) + " / " + Window, r.Hits.ToString("N0"),
                 string.IsNullOrEmpty(r.LastDay) ? "" : r.LastDay
