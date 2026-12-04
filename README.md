@@ -212,7 +212,7 @@ An update is installed only if its size, GitHub's checksum and the version insid
 <details>
 <summary><b>Where settings are stored</b></summary>
 
-Config is in `%ProgramData%\EasyFW\config.json`. That folder is writable only by administrators, because a program that could edit the file could approve itself. Downloaded blocklists are kept in `%ProgramData%\EasyFW\blocklists`.
+All of EasyFW's data lives next to the program itself: `config.json`, `destinations.json`, the log, the `blocklists` folder and downloaded updates all sit in the EasyFW folder beside `EasyFW.exe`. That folder is writable only by administrators, because a program that could edit the config could approve itself - so keep EasyFW installed where only administrators can write, such as `C:\Program Files\EasyFW`. (Earlier versions kept this data in `%ProgramData%\EasyFW`; it is moved beside the app automatically on first start.)
 
 The password is stored only as a salted hash. If you forget it, delete the `PasswordHash` line from `config.json` as an administrator and restart EasyFW.
 

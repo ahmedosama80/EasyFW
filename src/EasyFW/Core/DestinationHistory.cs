@@ -42,7 +42,7 @@ namespace EasyFW.Core
 
     /// <summary>
     /// Remembers the destinations this PC's apps connect out to, and which calendar days each was used, so the top ones that recur
-    /// every day can be shown over the last 10 days. Kept across restarts in %ProgramData%\EasyFW\destinations.json. Touched only on the UI thread.
+    /// every day can be shown over the last 10 days. Kept across restarts in destinations.json beside the app. Touched only on the UI thread.
     /// </summary>
     public sealed class DestinationHistory
     {

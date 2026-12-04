@@ -21,7 +21,7 @@ namespace EasyFW.Core
     }
 
     /// <summary>
-    /// Known bad addresses from public lists, downloaded once a day and kept in %ProgramData%\EasyFW\blocklists,
+    /// Known bad addresses from public lists, downloaded once a day and kept in a "blocklists" folder beside the app,
     /// so blocking carries on offline and across restarts. Only public internet addresses are kept: a list that names
     /// a LAN or reserved range can't cut off the local network.
     /// </summary>

@@ -9,8 +9,10 @@ using System.Xml;
 namespace EasyFW.Core
 {
     /// <summary>
-    /// Persists config as JSON. The default location is an admin-only folder under ProgramData:
-    /// if ordinary programs could edit this file they could approve themselves at the next start.
+    /// Persists config as JSON. All data (config, history, blocklists, log, updates) lives next to
+    /// the executable, so it travels with the app. SecureFolder locks that folder to administrators,
+    /// so ordinary programs still can't edit config.json to approve themselves - provided the app is
+    /// installed where only admins can write, such as Program Files.
     /// </summary>
     public sealed class ConfigStore
     {
@@ -19,7 +21,12 @@ namespace EasyFW.Core
 
         public AppConfig Config { get; private set; }
 
+        /// <summary>The folder holding the running EasyFW.exe - all data lives here beside it.</summary>
         public static string DefaultFolder =>
+            AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+        /// <summary>Where data used to live (before 4.1.0), so it can be brought over once.</summary>
+        public static string LegacyProgramDataFolder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "EasyFW");
 
         /// <param name="path">Null keeps config in memory only (demo mode).</param>
@@ -44,6 +51,36 @@ namespace EasyFW.Core
             if (!File.Exists(oldConfig) || File.Exists(newConfig)) return false;
             if (Directory.Exists(newFolder)) File.Move(oldConfig, newConfig);
             else Directory.Move(oldFolder, newFolder);
+            return true;
+        }
+
+        /// <summary>
+        /// Brings data over from the old ProgramData location now that everything lives beside the exe.
+        /// Runs once: it stops as soon as the new folder already has a config.json.
+        /// </summary>
+        /// <returns>True if anything moved.</returns>
+        public static bool MigrateFromProgramData(string newFolder)
+        {
+            var old = LegacyProgramDataFolder;
+            if (string.Equals(Path.GetFullPath(old).TrimEnd(Path.DirectorySeparatorChar),
+                               Path.GetFullPath(newFolder).TrimEnd(Path.DirectorySeparatorChar),
+                               StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (!File.Exists(Path.Combine(old, "config.json")) || File.Exists(Path.Combine(newFolder, "config.json")))
+                return false;
+
+            Directory.CreateDirectory(newFolder);
+            foreach (var file in Directory.GetFiles(old))
+            {
+                var dest = Path.Combine(newFolder, Path.GetFileName(file));
+                if (!File.Exists(dest)) File.Move(file, dest);
+            }
+            foreach (var dir in Directory.GetDirectories(old))
+            {
+                var dest = Path.Combine(newFolder, Path.GetFileName(dir));
+                if (!Directory.Exists(dest)) Directory.Move(dir, dest);
+            }
+            try { Directory.Delete(old, true); } catch (Exception) { }
             return true;
         }
 

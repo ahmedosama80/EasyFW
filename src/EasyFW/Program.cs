@@ -100,6 +100,8 @@ namespace EasyFW
             var folder = ConfigStore.DefaultFolder;
             if (!monitorOnly)
             {
+                try { if (ConfigStore.MigrateFromProgramData(folder)) Log.Write("Moved data from ProgramData to " + folder); }
+                catch (Exception ex) { Log.Write("Could not move data from ProgramData: " + ex.Message); }
                 try
                 {
                     ConfigStore.SecureFolder(folder);
