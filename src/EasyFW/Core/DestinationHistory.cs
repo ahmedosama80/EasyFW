@@ -33,6 +33,31 @@ namespace EasyFW.Core
         }
     }
 
+    /// <summary>One destination port (e.g. 443 HTTPS), rolled up across every destination reached on it. Not persisted; built from the history.</summary>
+    public sealed class PortStat
+    {
+        public string Proto { get; set; }
+        public int Port { get; set; }
+        public long Hits { get; set; }
+        /// <summary>Distinct local calendar days this port was used on any destination, within the window.</summary>
+        public List<string> Days { get; set; } = new List<string>();
+        /// <summary>App paths that used the port.</summary>
+        public List<string> Apps { get; set; } = new List<string>();
+        /// <summary>How many distinct destinations were reached on this port.</summary>
+        public int Destinations { get; set; }
+        public string LastDay { get; set; }
+
+        public string Key => $"{Proto}|{Port}";
+
+        public int DaysInLast(int n, DateTime today)
+        {
+            var count = 0;
+            for (var i = 0; i < n; i++)
+                if (Days.Contains(today.AddDays(-i).ToString("yyyy-MM-dd"))) count++;
+            return count;
+        }
+    }
+
     [DataContract]
     public sealed class DestStore
     {
@@ -100,6 +125,31 @@ namespace EasyFW.Core
                 .Where(x => x.Days >= minDays)
                 .OrderByDescending(x => x.Days).ThenByDescending(x => x.r.Hits)
                 .Take(count).Select(x => x.r).ToList();
+        }
+
+        /// <summary>
+        /// The busiest destination ports used on at least <paramref name="minDays"/> of the last <paramref name="ofLastDays"/> days,
+        /// rolled up across every destination reached on each port. Ordered by how many of those days, then by hits.
+        /// </summary>
+        public List<PortStat> TopPorts(int count, int ofLastDays, int minDays, DateTime today)
+        {
+            return _records.Values
+                .Where(r => r.Port > 0)
+                .GroupBy(r => $"{r.Proto}|{r.Port}", StringComparer.OrdinalIgnoreCase)
+                .Select(g => new PortStat
+                {
+                    Proto = g.First().Proto,
+                    Port = g.First().Port,
+                    Hits = g.Sum(r => r.Hits),
+                    Days = g.SelectMany(r => r.Days).Distinct().ToList(),
+                    Apps = g.SelectMany(r => r.Apps).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+                    Destinations = g.Select(r => r.Ip).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+                    LastDay = g.Max(r => r.LastDay)
+                })
+                .Select(s => (s, Days: s.DaysInLast(ofLastDays, today)))
+                .Where(x => x.Days >= minDays)
+                .OrderByDescending(x => x.Days).ThenByDescending(x => x.s.Hits)
+                .Take(count).Select(x => x.s).ToList();
         }
 
         private void TrimOldest()

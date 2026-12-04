@@ -25,6 +25,8 @@ namespace EasyFW.UI
         private readonly EstablishedTab _established;
         private readonly TabPage _destPage = new TabPage("Top Destinations");
         private readonly DestinationsTab _destinations;
+        private readonly TabPage _portsTopPage = new TabPage("Top Ports");
+        private readonly TopPortsTab _topPorts;
         private readonly TabPage _mapPage = new TabPage("World Map");
         private readonly WorldMapTab _map;
         private readonly TabPage _portsPage = new TabPage("Ports && Shares");
@@ -102,6 +104,8 @@ namespace EasyFW.UI
             _establishedPage.Controls.Add(_established);
             _destinations = new DestinationsTab(service) { Dock = DockStyle.Fill };
             _destPage.Controls.Add(_destinations);
+            _topPorts = new TopPortsTab(service) { Dock = DockStyle.Fill };
+            _portsTopPage.Controls.Add(_topPorts);
             _connectionsPage.Controls.Add(_connections);
             _requestsPage.Controls.Add(_rules);
             _topPage.Controls.Add(_top);
@@ -117,6 +121,7 @@ namespace EasyFW.UI
             _tabs.TabPages.Add(_topPage);
             _tabs.TabPages.Add(_establishedPage);
             _tabs.TabPages.Add(_destPage);
+            _tabs.TabPages.Add(_portsTopPage);
             _tabs.TabPages.Add(_mapPage);
             _tabs.TabPages.Add(_bandwidthPage);
             _tabs.TabPages.Add(_portsPage);
@@ -129,6 +134,7 @@ namespace EasyFW.UI
             _topPage.ToolTipText = "Busiest traffic grouped by app, remote address and port, over the last 10-60 minutes.";
             _establishedPage.ToolTipText = "Every connection open right now: app, source and destination, status and country.";
             _destPage.ToolTipText = "The destinations your apps use most, highlighting the ones used every day over the last 10 days.";
+            _portsTopPage.ToolTipText = "The destination ports your apps use most, highlighting the ones used every day over the last 10 days.";
             _mapPage.ToolTipText = "World map of where your traffic goes and comes from, live, with a 30-minute timeline.";
             _bandwidthPage.ToolTipText = "Live data rates per app, split into internet and LAN, down and up.";
             _portsPage.ToolTipText = "Ports this PC listens on, whether the network can reach them, and your shared folders.";
@@ -425,6 +431,12 @@ namespace EasyFW.UI
             BringUp();
         }
 
+        public void ShowTopPorts()
+        {
+            _tabs.SelectedTab = _portsTopPage;
+            BringUp();
+        }
+
         public void ShowBandwidth()
         {
             _tabs.SelectedTab = _bandwidthPage;
@@ -553,6 +565,11 @@ namespace EasyFW.UI
             {
                 _destinations.RefreshData();
                 _statusLabel.Text = _destinations.Summary;
+            }
+            else if (_tabs.SelectedTab == _portsTopPage)
+            {
+                _topPorts.RefreshData();
+                _statusLabel.Text = _topPorts.Summary;
             }
             else if (_tabs.SelectedTab == _bandwidthPage)
             {

@@ -5,6 +5,7 @@
 ### New
 
 - **Established tab:** every connection open right now, with the app, process id, protocol, source IP/host/port, destination IP/host/port, status and country. Filter by internet or LAN, hide loopback, search, and sort by any column.
+- **Top Ports tab:** the destination ports your apps use most, rolled up across every destination reached on each port, with the service each port is for (HTTPS, DNS, mail, VPN...), which apps use it, how many destinations, and which recur **every day over the last 10 days**. Same 10/10/7/5/3/any selector as Top Destinations, built from the same history.
 - **Top Destinations tab:** the destinations your apps connect out to most, and which recur every day. EasyFW records which calendar days each destination was used and keeps 14 days, so it can show the top ones used **every day over the last 10 days** (updates, telemetry, sync, a mail or VPN server) - with host, port, protocol, country and which apps use them. A selector loosens the "every day" rule to 7, 5, 3 or any day. The history is kept in `destinations.json` beside the app and fills in over several days of running.
 
 ### Changed

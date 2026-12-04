@@ -1377,6 +1377,15 @@ internal static class Tests
         for (var d = 9; d >= 0; d--) for (var k = 0; k < 10; k++) h.Record(new[] { Est("1.1.1.1", 443, @"C:\b\browser.exe") }, day0.AddDays(-d));
         Check(h.Top(20, 10, 10, day0).First().Ip == "1.1.1.1", "the busiest every-day destination ranks first");
 
+        // Top ports roll up every destination reached on each port.
+        var ports = h.TopPorts(20, 10, 10, day0);
+        Check(ports.Count == 1 && ports[0].Port == 443 && ports[0].Proto == "TCP", "only port 443, used every day, qualifies for 10/10");
+        var p443 = ports[0];
+        Check(p443.Destinations == 2 && p443.Hits == 130, "port 443 rolls up both destinations and their hits");
+        Check(p443.Apps.Count == 2 && p443.DaysInLast(10, day0) == 10, "the port keeps every app and all ten days");
+        Check(h.TopPorts(20, 10, 1, day0).Count == 2, "a looser threshold brings in the one-off port 25");
+        Check(h.TopPorts(20, 10, 6, day0).Single().Port == 443, "the one-off port (1 day) is filtered out at 6 of 10");
+
         // Prune drops day-marks and records outside the window.
         var old = new DestinationHistory();
         old.Record(new[] { Est("5.5.5.5", 443, @"C:\a.exe") }, day0.AddDays(-20));
@@ -2370,12 +2379,18 @@ internal static class Tests
         Seen("52.97.146.2", 443, @"C:\Program Files\Mail\mail.exe", 9, 12);
         Seen("185.60.216.35", 443, @"C:\Program Files\Browser\browser.exe", 7, 20);
         Seen("203.0.113.9", 25, @"C:\Tools\Backup\backup.exe", 3, 5);
+        Seen("1.1.1.1", 53, @"C:\Windows\System32\svchost.exe", 10, 24);
+        Seen("9.9.9.9", 53, @"C:\Program Files\Browser\browser.exe", 10, 10);
+        Seen("17.42.1.30", 993, @"C:\Program Files\Mail\mail.exe", 10, 6);
         form.ShowEstablished();
         form.RefreshLive();
         Snap(form, Path.Combine(dir, "established.png"));
         form.ShowTopDestinations();
         form.RefreshLive();
         Snap(form, Path.Combine(dir, "destinations.png"));
+        form.ShowTopPorts();
+        form.RefreshLive();
+        Snap(form, Path.Combine(dir, "topports.png"));
 
         form.ShowBandwidth();
         form.RefreshLive();
