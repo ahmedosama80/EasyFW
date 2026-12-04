@@ -7,7 +7,7 @@ Nothing reaches the network until you approve it.
 
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![.NET Framework 4.8](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
-![Version](https://img.shields.io/badge/version-4.0.0-blue)
+![Version](https://img.shields.io/badge/version-5.0.0-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-2EA44F)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-orange)](LICENSE)
 
@@ -75,7 +75,7 @@ If you lose network access and the app won't help, exit EasyFW and run `EasyFW.e
 
 ## Download
 
-1. Get `EasyFW-4.0.0-windows.zip` from the [latest release](https://github.com/ahmedosama80/EasyFW/releases/latest).
+1. Get `EasyFW-5.0.0-windows.zip` from the [latest release](https://github.com/ahmedosama80/EasyFW/releases/latest).
 2. Unzip it to a folder of its own, keeping the files together. `dbip-country-lite.csv.gz` must stay beside `EasyFW.exe` for the Country column to work.
 3. Run `EasyFW.exe --demo` to try it, then `EasyFW.exe` for real.
 
