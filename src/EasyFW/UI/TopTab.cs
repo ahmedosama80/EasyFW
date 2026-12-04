@@ -21,9 +21,9 @@ namespace EasyFW.UI
             ("Dir", 44, HorizontalAlignment.Left),
             ("Proto", 56, HorizontalAlignment.Left),
             ("Remote IP", 130, HorizontalAlignment.Left),
+            ("Dest Port", 66, HorizontalAlignment.Right),
             ("Remote Host", 180, HorizontalAlignment.Left),
             ("Country", 130, HorizontalAlignment.Left),
-            ("Dest Port", 66, HorizontalAlignment.Right),
             ("Total", 64, HorizontalAlignment.Right),
             ("Accepted", 70, HorizontalAlignment.Right),
             ("Blocked", 64, HorizontalAlignment.Right),
@@ -70,7 +70,7 @@ namespace EasyFW.UI
             UiHelpers.EnableDoubleBuffer(_list);
             _list.RetrieveVirtualItem += OnRetrieveItem;
             _list.ContextMenuStrip = BuildMenu();
-            Flags.ShowInColumn(_list, 6, 4, i => i < _rows.Count && _rows[i].Accepted == 0 ? Theme.BlockedRow : (System.Drawing.Color?)null);
+            Flags.ShowInColumn(_list, 7, 4, i => i < _rows.Count && _rows[i].Accepted == 0 ? Theme.BlockedRow : (System.Drawing.Color?)null);
             UiHelpers.ShowFullTextOnHover(_list);
             UiHelpers.RememberColumns(_list, "top", _service);
 
@@ -227,9 +227,9 @@ namespace EasyFW.UI
             f.Direction == TrafficDirection.Inbound ? "In" : f.Direction == TrafficDirection.Outbound ? "Out" : "-",
             f.Protocol ?? "",
             f.RemoteIp ?? "",
+            f.DestPort == 0 ? "*" : f.DestPort.ToString(),
             IpInfo.HostName(f.RemoteIp),
             IpInfo.CountryText(f.RemoteIp),
-            f.DestPort == 0 ? "*" : f.DestPort.ToString(),
             f.Total.ToString(),
             f.Accepted.ToString(),
             f.Blocked.ToString(),
