@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Stop other programs from closing EasyFW** (Options). When on, EasyFW denies other programs the right to end its process, so Task Manager's "End task" and `taskkill` fail with Access Denied. Close EasyFW with its own **Exit**, which still asks whether to keep protection on while it's closed. This is user-mode hardening, not a kernel driver: a program running as SYSTEM, or an administrator who takes ownership of the process, can still end it, and a force-kill can't be intercepted to prompt first.
+
+### Fixed
+
+- The window no longer flashes an empty white area for a moment when it's restored from the taskbar or maximized.
+
 ## 5.0.0 (2026-12-04)
 
 ### New

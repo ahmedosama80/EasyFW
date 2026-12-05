@@ -36,6 +36,7 @@ namespace EasyFW.UI
         private readonly TabPage _watchPage = new TabPage("Security Watch");
         private readonly SecurityWatchTab _watch;
         private readonly ToolStripMenuItem _watchItem = new ToolStripMenuItem("Watch for firewall and Defender changes") { CheckOnClick = true };
+        private readonly ToolStripMenuItem _selfProtectItem = new ToolStripMenuItem("Stop other programs from closing EasyFW") { CheckOnClick = true };
         private readonly ToolStripStatusLabel _rateLabel = new ToolStripStatusLabel { Spring = false, Alignment = ToolStripItemAlignment.Right };
         private readonly ConnectionsTab _connections;
         private readonly TopTab _top;
@@ -292,6 +293,16 @@ namespace EasyFW.UI
                 TrySave();
             };
             _optionsMenu.Items.Add(_watchItem);
+            _selfProtectItem.Checked = _service.Config.SelfProtect;
+            _selfProtectItem.ToolTipText = "Denies other programs the right to end EasyFW, so Task Manager's \"End task\" and taskkill fail. Close EasyFW with its own Exit, which can keep protection on. A program running as SYSTEM can still end it.";
+            _selfProtectItem.CheckedChanged += (_, __) =>
+            {
+                if (_service.Mode != RunMode.Live) { _selfProtectItem.Checked = false; return; }
+                _service.Config.SelfProtect = _selfProtectItem.Checked;
+                if (_selfProtectItem.Checked) Platform.SelfProtect.Harden(); else Platform.SelfProtect.Unharden();
+                TrySave();
+            };
+            _optionsMenu.Items.Add(_selfProtectItem);
             _optionsMenu.Items.Add("Reset column layout", null, (_, __) =>
             {
                 UiHelpers.ResetColumns();

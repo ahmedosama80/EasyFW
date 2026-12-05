@@ -60,6 +60,7 @@ namespace EasyFW
                 env.Service.LoadBlocklists();
                 env.Service.DestinationsPath = System.IO.Path.Combine(ConfigStore.DefaultFolder, "destinations.json");
                 env.Service.Destinations.Load(env.Service.DestinationsPath);
+                if (!monitorOnly && env.Service.Config.SelfProtect) SelfProtect.Harden();
             }
             if (!demo) showSignal = CreateShowSignal();
 

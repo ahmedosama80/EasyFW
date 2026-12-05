@@ -340,6 +340,8 @@ namespace EasyFW.Core
         [DataMember] public bool NoFloodAlerts { get; set; }
         /// <summary>Off by default is false: EasyFW watches for firewall and Defender changes made outside it.</summary>
         [DataMember] public bool NoSecurityWatch { get; set; }
+        /// <summary>When set, EasyFW denies other programs the right to terminate its process (Task Manager "End task", taskkill).</summary>
+        [DataMember] public bool SelfProtect { get; set; }
         /// <summary>Ids of the blocklists in use. Empty means none.</summary>
         [DataMember] public List<string> Blocklists { get; set; } = new List<string>();
         /// <summary>Addresses or CIDRs never blocked by a blocklist.</summary>
