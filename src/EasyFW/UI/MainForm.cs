@@ -82,6 +82,21 @@ namespace EasyFW.UI
         /// <summary>Raised the first time closing the window leaves the app running.</summary>
         public event Action HiddenToTray;
 
+        /// <summary>
+        /// WS_EX_COMPOSITED paints the whole child hierarchy into one off-screen buffer, so restoring
+        /// or maximizing the window blits in one shot instead of flashing an empty white client area
+        /// while the TabControl and its docked lists and graphs repaint one by one.
+        /// </summary>
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var cp = base.CreateParams;
+                cp.ExStyle |= 0x02000000; // WS_EX_COMPOSITED
+                return cp;
+            }
+        }
+
         public MainForm(FirewallService service, Func<Task> toggle, Action exit)
         {
             _service = service;
