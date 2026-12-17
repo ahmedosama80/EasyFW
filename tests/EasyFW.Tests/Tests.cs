@@ -131,6 +131,7 @@ internal static class Tests
         BandwidthTests();
         SecurityWatchTests();
         DestinationHistoryTests();
+        NotificationLogTests();
         Console.WriteLine($"{_pass} passed, {_fail} failed");
         return _fail == 0 ? 0 : 1;
     }
@@ -1346,6 +1347,35 @@ internal static class Tests
         Check(Wait2(svc.CheckSecurityAsync()).Count == 0, "turning the watch off stops it");
     }
 
+    private static void NotificationLogTests()
+    {
+        var log = new NotificationLog();
+        var now = new DateTime(2026, 12, 17, 10, 0, 0);
+        log.Add("Connection blocked", "player.exe tried 35.186.224.25:443", "Info", now.AddDays(-1).ToUniversalTime());
+        log.Add("Known bad address", "svchost.exe tried a listed address", "Warning", now.AddDays(-2).ToUniversalTime());
+        log.Add("Protection may be incomplete", "Could not read the Security log", "Error", now.AddHours(-1).ToUniversalTime());
+        log.Add("Old news", "from long ago", "Info", now.AddDays(-9).ToUniversalTime());
+
+        var recent = log.Recent(7, now);
+        Check(recent.Count == 3, "only the last 7 days are returned");
+        Check(recent[0].Title == "Protection may be incomplete", "newest first");
+        Check(recent.Count(r => r.Kind == "Warning") == 1 && recent.Count(r => r.Kind == "Error") == 1, "kinds are kept");
+
+        log.Prune(now);
+        Check(log.Count == 3, "pruning drops notifications older than the window");
+
+        var path = Path.Combine(Path.GetTempPath(), "EasyFW-notif-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".json");
+        try
+        {
+            log.Save(path);
+            var loaded = new NotificationLog();
+            loaded.Load(path);
+            var back = loaded.Recent(7, now);
+            Check(back.Count == 3 && back[0].Title == "Protection may be incomplete" && back[0].Text.Contains("Security log"), "notifications survive a save and load");
+        }
+        finally { try { File.Delete(path); } catch (IOException) { } }
+    }
+
     private static void DestinationHistoryTests()
     {
         ActiveEndpoint Est(string ip, int port, string app, string proto = "TCP", TrafficDirection dir = TrafficDirection.Outbound, string state = "Established") =>
@@ -2395,6 +2425,16 @@ internal static class Tests
         form.ShowBandwidth();
         form.RefreshLive();
         Snap(form, Path.Combine(dir, "bandwidth.png"));
+
+        var notifDay = DateTime.Now;
+        service.Notifications.Add("Connection blocked", "player.exe tried 194.25.0.60:443 (Germany).", "Info", notifDay.AddMinutes(-4).ToUniversalTime());
+        service.Notifications.Add("Known bad address", "svchost.exe tried 185.220.101.4, on FireHOL Level 1.", "Warning", notifDay.AddHours(-3).ToUniversalTime());
+        service.Notifications.Add("Security changes outside EasyFW", "2 changes: Firewall turned off for the Public network; a Defender exclusion was added.", "Error", notifDay.AddHours(-20).ToUniversalTime());
+        service.Notifications.Add("Temporary rule ended", "The rule for arcade.exe has ended. It's blocked again and will ask next time.", "Info", notifDay.AddDays(-1).AddHours(-2).ToUniversalTime());
+        service.Notifications.Add("Known bad address", "updater.exe tried 45.9.148.80, on Spamhaus DROP.", "Warning", notifDay.AddDays(-2).ToUniversalTime());
+        service.Notifications.Add("EasyFW is on", "Apps without an Accept Always rule are blocked.", "Info", notifDay.AddDays(-3).ToUniversalTime());
+        using (var nf = new NotificationsForm(service)) { Offscreen(nf); nf.Show(); Snap(nf, Path.Combine(dir, "notifications.png")); }
+
         using (var bl = new BlocklistForm(service)) { Offscreen(bl); bl.Show(); Snap(bl, Path.Combine(dir, "blocklists.png")); }
         using (var pw = new PasswordSetForm(service)) { Offscreen(pw); pw.Show(); Snap(pw, Path.Combine(dir, "password.png")); }
         using (var ed = new RuleEditForm(service.Config.Rules.First(r => r.AppPath.EndsWith("arcade.exe")))) { Offscreen(ed); ed.Show(); Snap(ed, Path.Combine(dir, "edit-hours.png")); }

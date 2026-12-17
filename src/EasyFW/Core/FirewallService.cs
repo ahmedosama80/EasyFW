@@ -210,6 +210,10 @@ namespace EasyFW.Core
         public DestinationHistory Destinations { get; } = new DestinationHistory();
         /// <summary>Where the destinations history is kept. Null in tests/demo.</summary>
         public string DestinationsPath { get; set; }
+        /// <summary>The notifications EasyFW showed in the tray (last 7 days). Kept across restarts.</summary>
+        public NotificationLog Notifications { get; } = new NotificationLog();
+        /// <summary>Where the notifications history is kept. Null in tests/demo.</summary>
+        public string NotificationsPath { get; set; }
         public TrafficHistory Traffic { get; } = new TrafficHistory();
         public bool IsEnabled => Config.ProtectionEnabled;
         public int PendingCount => Config.Pending.Count;

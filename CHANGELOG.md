@@ -4,6 +4,7 @@
 
 ### New
 
+- **Notifications history.** A tray balloon is gone in a few seconds, so EasyFW now keeps the ones it showed for the **last 7 days**. Clicking a tray notification, the tray menu's **Notifications...**, or **Options > Notifications (last 7 days)** opens a window listing them newest-first, with the time, type (info/warning/error), a short title and the details, plus a one-line summary of how many and how many were warnings or errors. Kept in `notifications.json` beside the app.
 - **Stop other programs from closing EasyFW** (Options). When on, EasyFW denies other programs the right to end its process, so Task Manager's "End task" and `taskkill` fail with Access Denied. Close EasyFW with its own **Exit**, which still asks whether to keep protection on while it's closed. This is user-mode hardening, not a kernel driver: a program running as SYSTEM, or an administrator who takes ownership of the process, can still end it, and a force-kill can't be intercepted to prompt first.
 
 ### Fixed

@@ -55,15 +55,17 @@ namespace EasyFW.UI
             menu.Items.Add(_toggleItem);
             _lockdownItem = new ToolStripMenuItem("Lockdown", null, async (_, __) => await LockdownForm.ToggleAsync(_form.Visible ? (IWin32Window)_form : null, _service));
             menu.Items.Add(_lockdownItem);
+            menu.Items.Add("Notifications...", null, (_, __) => NotificationsForm.Open(_form.Visible ? (IWin32Window)_form : null, _service));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Exit", null, (_, __) => ExitApp());
 
             _tray = new NotifyIcon { ContextMenuStrip = menu, Visible = true };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) _form.ShowConnections(); };
+            // A tray balloon is gone in seconds; clicking it opens the 7-day notifications list so nothing is lost.
             _tray.BalloonTipClicked += (_, __) =>
             {
                 if (_balloonOpensRequests) _form.ShowRequests();
-                else _form.ShowConnections();
+                NotificationsForm.Open(_form.Visible ? (IWin32Window)_form : null, _service);
             };
 
             _service.Changed += OnServiceChanged;
@@ -409,6 +411,8 @@ namespace EasyFW.UI
                     _nextDestSaveUtc = DateTime.UtcNow.AddMinutes(5);
                     _service.Destinations.Prune(DateTime.Now);
                     if (_service.Destinations.Dirty) _service.Destinations.Save(_service.DestinationsPath);
+                    _service.Notifications.Prune(DateTime.Now);
+                    if (_service.NotificationsPath != null && _service.Notifications.Dirty) _service.Notifications.Save(_service.NotificationsPath);
                 }
 
                 if (!_service.Config.NoSecurityWatch && !_checkingSecurity && DateTime.UtcNow >= _nextSecurityUtc)
@@ -440,6 +444,8 @@ namespace EasyFW.UI
         private void ShowBalloon(string title, string text, ToolTipIcon icon, bool opensRequests)
         {
             _balloonOpensRequests = opensRequests;
+            _service.Notifications.Add(title, text, icon == ToolTipIcon.Error ? "Error" : icon == ToolTipIcon.Warning ? "Warning" : "Info", DateTime.UtcNow);
+            if (_service.NotificationsPath != null) _service.Notifications.Save(_service.NotificationsPath);
             _tray.ShowBalloonTip(5000, title, text, icon);
         }
 
@@ -581,6 +587,8 @@ namespace EasyFW.UI
                 catch (Exception ex) { Log.Write("Final save failed: " + ex.Message); }
                 try { if (_service.DestinationsPath != null) _service.Destinations.Save(_service.DestinationsPath); }
                 catch (Exception ex) { Log.Write("Final destinations save failed: " + ex.Message); }
+                try { if (_service.NotificationsPath != null) _service.Notifications.Save(_service.NotificationsPath); }
+                catch (Exception ex) { Log.Write("Final notifications save failed: " + ex.Message); }
                 _tray.Visible = false;
                 _tray.Dispose();
                 _form.AllowClose = true;

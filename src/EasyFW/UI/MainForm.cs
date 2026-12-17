@@ -303,6 +303,7 @@ namespace EasyFW.UI
                 TrySave();
             };
             _optionsMenu.Items.Add(_selfProtectItem);
+            _optionsMenu.Items.Add("Notifications (last 7 days)...", null, (_, __) => NotificationsForm.Open(this, _service));
             _optionsMenu.Items.Add("Reset column layout", null, (_, __) =>
             {
                 UiHelpers.ResetColumns();
