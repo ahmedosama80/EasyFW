@@ -35,6 +35,8 @@ namespace EasyFW.UI
         private readonly BandwidthTab _bandwidth;
         private readonly TabPage _watchPage = new TabPage("Security Watch");
         private readonly SecurityWatchTab _watch;
+        private readonly TabPage _notificationsPage = new TabPage("Notifications");
+        private readonly NotificationsTab _notifications;
         private readonly ToolStripMenuItem _watchItem = new ToolStripMenuItem("Watch for firewall and Defender changes") { CheckOnClick = true };
         private readonly ToolStripMenuItem _selfProtectItem = new ToolStripMenuItem("Stop other programs from closing EasyFW") { CheckOnClick = true };
         private readonly ToolStripStatusLabel _rateLabel = new ToolStripStatusLabel { Spring = false, Alignment = ToolStripItemAlignment.Right };
@@ -133,6 +135,8 @@ namespace EasyFW.UI
             _bandwidthPage.Controls.Add(_bandwidth);
             _watch = new SecurityWatchTab(service) { Dock = DockStyle.Fill };
             _watchPage.Controls.Add(_watch);
+            _notifications = new NotificationsTab(service) { Dock = DockStyle.Fill };
+            _notificationsPage.Controls.Add(_notifications);
             _tabs.TabPages.Add(_connectionsPage);
             _tabs.TabPages.Add(_topPage);
             _tabs.TabPages.Add(_establishedPage);
@@ -142,6 +146,7 @@ namespace EasyFW.UI
             _tabs.TabPages.Add(_bandwidthPage);
             _tabs.TabPages.Add(_portsPage);
             _tabs.TabPages.Add(_watchPage);
+            _tabs.TabPages.Add(_notificationsPage);
             _tabs.TabPages.Add(_requestsPage);
 
             // A short tip on each tab, shown when you rest the mouse on it.
@@ -155,6 +160,7 @@ namespace EasyFW.UI
             _bandwidthPage.ToolTipText = "Live data rates per app, split into internet and LAN, down and up.";
             _portsPage.ToolTipText = "Ports this PC listens on, whether the network can reach them, and your shared folders.";
             _watchPage.ToolTipText = "Changes made to Windows Firewall or Defender outside EasyFW, checked every 5 minutes.";
+            _notificationsPage.ToolTipText = "Every alert EasyFW showed in the tray over the last 7 days.";
             _requestsPage.ToolTipText = "Approve or block apps, set rules, and see apps waiting for a decision.";
 
             _tabs.SelectedIndexChanged += (_, __) => RefreshLive();
@@ -303,7 +309,7 @@ namespace EasyFW.UI
                 TrySave();
             };
             _optionsMenu.Items.Add(_selfProtectItem);
-            _optionsMenu.Items.Add("Notifications (last 7 days)...", null, (_, __) => NotificationsForm.Open(this, _service));
+            _optionsMenu.Items.Add("Notifications (last 7 days)", null, (_, __) => ShowNotifications());
             _optionsMenu.Items.Add("Reset column layout", null, (_, __) =>
             {
                 UiHelpers.ResetColumns();
@@ -443,6 +449,13 @@ namespace EasyFW.UI
         public void ShowSecurityWatch()
         {
             _tabs.SelectedTab = _watchPage;
+            BringUp();
+        }
+
+        public void ShowNotifications()
+        {
+            _tabs.SelectedTab = _notificationsPage;
+            _notifications.RefreshData();
             BringUp();
         }
 
@@ -607,6 +620,11 @@ namespace EasyFW.UI
             {
                 _ports.RefreshData();
                 _statusLabel.Text = _ports.Summary;
+            }
+            else if (_tabs.SelectedTab == _notificationsPage)
+            {
+                _notifications.RefreshData();
+                _statusLabel.Text = _notifications.Summary;
             }
             else if (_tabs.SelectedTab == _watchPage)
             {

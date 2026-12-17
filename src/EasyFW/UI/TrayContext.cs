@@ -26,7 +26,6 @@ namespace EasyFW.UI
         private bool _polling;
         private bool _toggling;
         private bool _exiting;
-        private bool _balloonOpensRequests;
         private DateTime _nextReconcileUtc = DateTime.UtcNow.AddMinutes(1);
         private IconFactory.TrayState? _shownState;
         /// <summary>The first lookup waits for startup to put EasyFW's own allow rule in place.</summary>
@@ -55,18 +54,14 @@ namespace EasyFW.UI
             menu.Items.Add(_toggleItem);
             _lockdownItem = new ToolStripMenuItem("Lockdown", null, async (_, __) => await LockdownForm.ToggleAsync(_form.Visible ? (IWin32Window)_form : null, _service));
             menu.Items.Add(_lockdownItem);
-            menu.Items.Add("Notifications...", null, (_, __) => NotificationsForm.Open(_form.Visible ? (IWin32Window)_form : null, _service));
+            menu.Items.Add("Notifications...", null, (_, __) => _form.ShowNotifications());
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Exit", null, (_, __) => ExitApp());
 
             _tray = new NotifyIcon { ContextMenuStrip = menu, Visible = true };
             _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) _form.ShowConnections(); };
-            // A tray balloon is gone in seconds; clicking it opens the 7-day notifications list so nothing is lost.
-            _tray.BalloonTipClicked += (_, __) =>
-            {
-                if (_balloonOpensRequests) _form.ShowRequests();
-                NotificationsForm.Open(_form.Visible ? (IWin32Window)_form : null, _service);
-            };
+            // A tray balloon is gone in seconds; clicking it opens the 7-day Notifications tab so nothing is lost.
+            _tray.BalloonTipClicked += (_, __) => _form.ShowNotifications();
 
             _service.Changed += OnServiceChanged;
             OnServiceChanged();
@@ -441,9 +436,9 @@ namespace EasyFW.UI
             ShowBalloon("Connection blocked", text, ToolTipIcon.Info, true);
         }
 
+        // opensRequests is kept on the call sites for readability; clicking any balloon now opens the Notifications tab.
         private void ShowBalloon(string title, string text, ToolTipIcon icon, bool opensRequests)
         {
-            _balloonOpensRequests = opensRequests;
             _service.Notifications.Add(title, text, icon == ToolTipIcon.Error ? "Error" : icon == ToolTipIcon.Warning ? "Warning" : "Info", DateTime.UtcNow);
             if (_service.NotificationsPath != null) _service.Notifications.Save(_service.NotificationsPath);
             _tray.ShowBalloonTip(5000, title, text, icon);

@@ -2433,7 +2433,9 @@ internal static class Tests
         service.Notifications.Add("Temporary rule ended", "The rule for arcade.exe has ended. It's blocked again and will ask next time.", "Info", notifDay.AddDays(-1).AddHours(-2).ToUniversalTime());
         service.Notifications.Add("Known bad address", "updater.exe tried 45.9.148.80, on Spamhaus DROP.", "Warning", notifDay.AddDays(-2).ToUniversalTime());
         service.Notifications.Add("EasyFW is on", "Apps without an Accept Always rule are blocked.", "Info", notifDay.AddDays(-3).ToUniversalTime());
-        using (var nf = new NotificationsForm(service)) { Offscreen(nf); nf.Show(); Snap(nf, Path.Combine(dir, "notifications.png")); }
+        form.ShowNotifications();
+        form.RefreshLive();
+        Snap(form, Path.Combine(dir, "notifications.png"));
 
         using (var bl = new BlocklistForm(service)) { Offscreen(bl); bl.Show(); Snap(bl, Path.Combine(dir, "blocklists.png")); }
         using (var pw = new PasswordSetForm(service)) { Offscreen(pw); pw.Show(); Snap(pw, Path.Combine(dir, "password.png")); }
