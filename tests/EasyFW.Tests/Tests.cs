@@ -1351,7 +1351,8 @@ internal static class Tests
     {
         var log = new NotificationLog();
         var now = new DateTime(2026, 12, 17, 10, 0, 0);
-        log.Add("Connection blocked", "player.exe tried 35.186.224.25:443", "Info", now.AddDays(-1).ToUniversalTime());
+        log.Add("Connection blocked", "player.exe tried 35.186.224.25:443", "Info", now.AddDays(-1).ToUniversalTime(),
+            new NotificationDetail { Process = "player.exe", DestIp = "35.186.224.25", Port = "443", Area = "United States" });
         log.Add("Known bad address", "svchost.exe tried a listed address", "Warning", now.AddDays(-2).ToUniversalTime());
         log.Add("Protection may be incomplete", "Could not read the Security log", "Error", now.AddHours(-1).ToUniversalTime());
         log.Add("Old news", "from long ago", "Info", now.AddDays(-9).ToUniversalTime());
@@ -1372,6 +1373,8 @@ internal static class Tests
             loaded.Load(path);
             var back = loaded.Recent(7, now);
             Check(back.Count == 3 && back[0].Title == "Protection may be incomplete" && back[0].Text.Contains("Security log"), "notifications survive a save and load");
+            var conn = back.First(r => r.Title == "Connection blocked");
+            Check(conn.Process == "player.exe" && conn.DestIp == "35.186.224.25" && conn.Port == "443" && conn.Area == "United States", "notification details survive a save and load");
         }
         finally { try { File.Delete(path); } catch (IOException) { } }
     }
@@ -2427,11 +2430,14 @@ internal static class Tests
         Snap(form, Path.Combine(dir, "bandwidth.png"));
 
         var notifDay = DateTime.Now;
-        service.Notifications.Add("Connection blocked", "player.exe tried 194.25.0.60:443 (Germany).", "Info", notifDay.AddMinutes(-4).ToUniversalTime());
-        service.Notifications.Add("Known bad address", "svchost.exe tried 185.220.101.4, on FireHOL Level 1.", "Warning", notifDay.AddHours(-3).ToUniversalTime());
+        service.Notifications.Add("Connection blocked", "player.exe tried 194.25.0.60:443 (Germany).", "Info", notifDay.AddMinutes(-4).ToUniversalTime(),
+            new NotificationDetail { Process = "player.exe", SourceIp = "192.168.1.24", DestIp = "194.25.0.60", Port = "443", Area = "Germany" });
+        service.Notifications.Add("Known bad address", "svchost.exe tried 194.25.0.60, on FireHOL Level 1.", "Warning", notifDay.AddHours(-3).ToUniversalTime(),
+            new NotificationDetail { Process = "svchost.exe", SourceIp = "192.168.1.24", DestIp = "194.25.0.60", Port = "8080", Area = "Germany" });
         service.Notifications.Add("Security changes outside EasyFW", "2 changes: Firewall turned off for the Public network; a Defender exclusion was added.", "Error", notifDay.AddHours(-20).ToUniversalTime());
         service.Notifications.Add("Temporary rule ended", "The rule for arcade.exe has ended. It's blocked again and will ask next time.", "Info", notifDay.AddDays(-1).AddHours(-2).ToUniversalTime());
-        service.Notifications.Add("Known bad address", "updater.exe tried 45.9.148.80, on Spamhaus DROP.", "Warning", notifDay.AddDays(-2).ToUniversalTime());
+        service.Notifications.Add("Possible port scan", "194.25.0.60 (Germany) tried to connect 60 times in 10 seconds, on 42 ports. All were blocked.", "Warning", notifDay.AddDays(-2).ToUniversalTime(),
+            new NotificationDetail { SourceIp = "194.25.0.60", Area = "Germany" });
         service.Notifications.Add("EasyFW is on", "Apps without an Accept Always rule are blocked.", "Info", notifDay.AddDays(-3).ToUniversalTime());
         form.ShowNotifications();
         form.RefreshLive();

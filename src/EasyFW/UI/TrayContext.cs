@@ -221,7 +221,7 @@ namespace EasyFW.UI
                     ? $"{e.RemoteIp} ({IpInfo.CountryText(e.RemoteIp)}), on {list}, tried to reach {app}. It was blocked."
                     : $"{app} tried to reach {e.RemoteIp} ({IpInfo.CountryText(e.RemoteIp)}), which is on {list}. It was blocked.";
                 Log.Write("Blocklist hit: " + text);
-                ShowBalloon("Known bad address", text, ToolTipIcon.Warning, false);
+                ShowBalloon("Known bad address", text, ToolTipIcon.Warning, false, DetailFor(e, string.IsNullOrEmpty(e.AppPath) ? null : app));
             }
         }
 
@@ -370,7 +370,7 @@ namespace EasyFW.UI
                     foreach (var alert in _floods.Add(batch, DateTime.UtcNow, IpInfo.CountryText))
                     {
                         Log.Write($"Flood alert: {alert.Title}. {alert.Text}");
-                        ShowBalloon(alert.Title, alert.Text, ToolTipIcon.Warning, false);
+                        ShowBalloon(alert.Title, alert.Text, ToolTipIcon.Warning, false, FloodDetail(alert));
                     }
                 }
 
@@ -430,18 +430,58 @@ namespace EasyFW.UI
         private void NotifyNew(List<PendingRequest> added)
         {
             if (added.Count == 0 || !_service.Config.NotifyNewApps) return;
+            NotificationDetail detail = null;
+            if (added.Count == 1)
+            {
+                var r = added[0];
+                r.FillPortsFromLastRemote();
+                var inbound = r.SawInbound && !r.SawOutbound;
+                var port = r.LastDestPort != 0 ? r.LastDestPort : r.LastSourcePort;
+                var remote = r.LastRemoteIp;
+                detail = new NotificationDetail
+                {
+                    Process = r.DisplayName,
+                    SourceIp = inbound ? remote : null,
+                    DestIp = inbound ? null : (string.IsNullOrEmpty(remote) ? null : remote),
+                    Port = port > 0 ? port.ToString() : null,
+                    Area = string.IsNullOrEmpty(remote) ? null : IpInfo.CountryText(remote)
+                };
+            }
             var text = added.Count == 1
                 ? $"{added[0].DisplayName} wants network access. Click to review."
                 : $"{added.Count} apps want network access. Click to review.";
-            ShowBalloon("Connection blocked", text, ToolTipIcon.Info, true);
+            ShowBalloon("Connection blocked", text, ToolTipIcon.Info, true, detail);
         }
 
         // opensRequests is kept on the call sites for readability; clicking any balloon now opens the Notifications tab.
-        private void ShowBalloon(string title, string text, ToolTipIcon icon, bool opensRequests)
+        private void ShowBalloon(string title, string text, ToolTipIcon icon, bool opensRequests, NotificationDetail detail = null)
         {
-            _service.Notifications.Add(title, text, icon == ToolTipIcon.Error ? "Error" : icon == ToolTipIcon.Warning ? "Warning" : "Info", DateTime.UtcNow);
+            _service.Notifications.Add(title, text, icon == ToolTipIcon.Error ? "Error" : icon == ToolTipIcon.Warning ? "Warning" : "Info", DateTime.UtcNow, detail);
             if (_service.NotificationsPath != null) _service.Notifications.Save(_service.NotificationsPath);
             _tray.ShowBalloonTip(5000, title, text, icon);
+        }
+
+        /// <summary>The from/to/port/area facts of a firewall event, laid out as source-to-destination.</summary>
+        private static NotificationDetail DetailFor(FirewallEvent e, string process)
+        {
+            var inbound = e.Direction == TrafficDirection.Inbound;
+            var port = inbound ? e.LocalPort : e.RemotePort;
+            return new NotificationDetail
+            {
+                Process = process,
+                SourceIp = inbound ? e.RemoteIp : e.LocalIp,
+                DestIp = inbound ? e.LocalIp : e.RemoteIp,
+                Port = port > 0 ? port.ToString() : null,
+                Area = IpInfo.CountryText(e.RemoteIp)
+            };
+        }
+
+        private static NotificationDetail FloodDetail(FloodAlert a)
+        {
+            if (string.IsNullOrEmpty(a.Subject)) return null;
+            if (a.Kind == FloodKind.Scan) return new NotificationDetail { SourceIp = a.Subject, Area = IpInfo.CountryText(a.Subject) };
+            if (a.Kind == FloodKind.AppBurst) return new NotificationDetail { Process = AppPaths.DisplayName(a.Subject) };
+            return null;
         }
 
         private void OnServiceChanged()

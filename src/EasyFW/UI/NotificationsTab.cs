@@ -13,7 +13,8 @@ namespace EasyFW.UI
         private const int Days = 7;
         private readonly FirewallService _service;
         private readonly ListView _list = NewList(
-            ("Time", 150), ("Type", 80), ("Notification", 260), ("Details", 420));
+            ("Time", 140), ("Type", 70), ("Notification", 190), ("Process", 150),
+            ("From", 130), ("To", 130), ("Port", 60), ("Area", 110), ("Details", 300));
         private readonly Label _title = new Label { AutoSize = true, Font = Theme.Heading, Margin = new Padding(0, 7, 12, 4) };
         private readonly Label _hint = new Label { AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(0, 0, 0, 2), MaximumSize = new Size(960, 0) };
 
@@ -52,7 +53,8 @@ namespace EasyFW.UI
             var rows = _service.Notifications.Recent(Days, now);
             RulesTab.Rebuild(_list, rows, KeyOf, r => new[]
             {
-                r.Time.ToString("ddd HH:mm, d MMM"), TypeText(r.Kind), r.Title, OneLine(r.Text)
+                r.Time.ToString("ddd HH:mm, d MMM"), TypeText(r.Kind), r.Title,
+                r.Process ?? "", r.SourceIp ?? "", r.DestIp ?? "", r.Port ?? "", r.Area ?? "", OneLine(r.Text)
             }, r => r.Kind == "Error" ? Theme.Blocked : r.Kind == "Warning" ? Theme.Warn : Theme.Muted, null);
 
             var warn = rows.Count(r => r.Kind == "Warning");

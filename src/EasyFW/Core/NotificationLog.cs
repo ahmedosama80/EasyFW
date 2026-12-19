@@ -16,11 +16,31 @@ namespace EasyFW.Core
         [DataMember] public string Text { get; set; }
         /// <summary>"Info", "Warning" or "Error".</summary>
         [DataMember] public string Kind { get; set; }
+        /// <summary>The app involved, when the notice is about one. Blank for general notices.</summary>
+        [DataMember(EmitDefaultValue = false)] public string Process { get; set; }
+        /// <summary>The address traffic came from.</summary>
+        [DataMember(EmitDefaultValue = false)] public string SourceIp { get; set; }
+        /// <summary>The address traffic was going to.</summary>
+        [DataMember(EmitDefaultValue = false)] public string DestIp { get; set; }
+        /// <summary>The destination port, as text.</summary>
+        [DataMember(EmitDefaultValue = false)] public string Port { get; set; }
+        /// <summary>The country of the remote address.</summary>
+        [DataMember(EmitDefaultValue = false)] public string Area { get; set; }
 
         public DateTime Time
         {
             get => DateTime.TryParse(TimeUtc, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) ? t.ToLocalTime() : DateTime.MinValue;
         }
+    }
+
+    /// <summary>The structured facts behind a notification, when it is about a connection. Any field may be null.</summary>
+    public sealed class NotificationDetail
+    {
+        public string Process;
+        public string SourceIp;
+        public string DestIp;
+        public string Port;
+        public string Area;
     }
 
     [DataContract]
@@ -46,9 +66,13 @@ namespace EasyFW.Core
         public int Count => _records.Count;
         public bool Dirty => _dirty;
 
-        public void Add(string title, string text, string kind, DateTime nowUtc)
+        public void Add(string title, string text, string kind, DateTime nowUtc, NotificationDetail detail = null)
         {
-            _records.Add(new NotificationRecord { TimeUtc = nowUtc.ToUniversalTime().ToString("o"), Title = title ?? "", Text = text ?? "", Kind = kind ?? "Info" });
+            _records.Add(new NotificationRecord
+            {
+                TimeUtc = nowUtc.ToUniversalTime().ToString("o"), Title = title ?? "", Text = text ?? "", Kind = kind ?? "Info",
+                Process = detail?.Process, SourceIp = detail?.SourceIp, DestIp = detail?.DestIp, Port = detail?.Port, Area = detail?.Area
+            });
             if (_records.Count > MaxRecords) _records.RemoveRange(0, _records.Count - MaxRecords);
             _dirty = true;
         }
