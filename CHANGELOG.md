@@ -2,10 +2,6 @@
 
 ## 6.0.0 (2026-12-19)
 
-Version bump only - no functional changes since 5.1.0.
-
-## 5.1.0 (2026-12-19)
-
 ### New
 
 - **Notifications tab.** A tray balloon is gone in a few seconds, so EasyFW now keeps the ones it showed for the **last 7 days** on a new Notifications tab. Clicking a tray notification, the tray menu's **Notifications...**, or **Options > Notifications (last 7 days)** opens the tab, which lists them newest-first with the time, type (info/warning/error), a short title and the details, plus a one-line summary of how many and how many were warnings or errors. Kept in `notifications.json` beside the app.
