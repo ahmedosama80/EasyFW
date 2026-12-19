@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.0.0 (2026-12-19)
+
+Version bump only - no functional changes since 5.1.0.
+
 ## 5.1.0 (2026-12-19)
 
 ### New
